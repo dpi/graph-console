@@ -1,0 +1,29 @@
+{
+    "name": "dpi/graph-console",
+    "description": "Framework-neutral console commands for dpi/graph-core.",
+    "type": "library",
+    "license": "BSD-3-Clause",
+    "require": {
+        "php": ">=8.5",
+        "dpi/graph-core": "^0.1",
+        "dpi/graph-dependency-injection": "^0.1",
+        "psr/container": "^2",
+        "symfony/console": "^7.4",
+        "symfony/service-contracts": "^3.5",
+        "symfony/stopwatch": "^7.4 || ^8.0",
+        "thecodingmachine/safe": "^3.4"
+    },
+    "autoload": {
+        "psr-4": {
+            "Dpi\\Graph\\Console\\": ""
+        },
+        "exclude-from-classmap": [
+            "/Tests/"
+        ]
+    },
+    "extra": {
+        "branch-alias": {
+            "dev-main": "0.1.x-dev"
+        }
+    }
+}
