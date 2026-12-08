@@ -584,7 +584,7 @@ final class GraphBenchCommand extends Command
         [$floor, $low, $high] = $scale;
         $at = $high > $low ? (log10(max($floor, $value)) - $low) / ($high - $low) : 0.0;
 
-        return sprintf('<fg=%s>%s</>', self::HEAT_COLOURS[(int) round(max(0.0, min(1.0, $at)) * (count(self::HEAT_COLOURS) - 1))], $text);
+        return sprintf('<fg=%s>%s</>', self::HEAT_COLOURS[(int) round(clamp($at, 0.0, 1.0) * (count(self::HEAT_COLOURS) - 1))], $text);
     }
 
     /**

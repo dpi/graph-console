@@ -9,6 +9,7 @@
         "dpi/graph-dependency-injection": "^0.1",
         "psr/container": "^2",
         "symfony/console": "^7.4",
+        "symfony/polyfill-php86": "^1.44",
         "symfony/service-contracts": "^3.5",
         "symfony/stopwatch": "^7.4 || ^8.0",
         "thecodingmachine/safe": "^3.4"
