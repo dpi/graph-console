@@ -22,6 +22,8 @@ use Dpi\Graph\Source;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 
+use function Safe\file_get_contents;
+use function Safe\json_decode;
 use function Safe\rmdir;
 use function Safe\unlink;
 
@@ -91,6 +93,34 @@ final class GraphBenchCommandTest extends TestCase
 
         self::assertStringNotContainsString('Importing', $tester->getDisplay());
         self::assertStringContainsString('fewestHops', $tester->getDisplay());
+    }
+
+    /**
+     * --json writes the bench results to a JSON file.
+     */
+    public function testJson(): void
+    {
+        $store = new AdapterGraphStore(new Adapter\File\FileAdapter($this->dir . '/bench'));
+        $sources = new DependencyInjection\GraphSourceLocator(['demo' => static fn (): Source\DemoData => new Source\DemoData()]);
+        $tester = new CommandTester(new Console\Command\GraphBenchCommand($store, null, $sources));
+        $json = $this->dir . '/bench.json';
+        self::assertSame(0, $tester->execute(['--source' => 'demo', '--pairs' => '2', '--hops' => '2', '--only' => 'fewestHops', '--json' => $json]));
+
+        try {
+            $bench = json_decode(file_get_contents($json), true);
+        } finally {
+            unlink($json);
+        }
+        self::assertIsArray($bench);
+        self::assertSame(Adapter\File\FileAdapter::class, $bench['store']);
+        self::assertNull($bench['connection']);
+        self::assertSame(['demo', 16, 2], [$bench['source'], $bench['nodes'], $bench['pairs']]);
+        self::assertArrayHasKey('importSeconds', $bench);
+        self::assertIsArray($bench['results']);
+        $fewestHops = $bench['results']['fewestHops'] ?? null;
+        self::assertIsArray($fewestHops);
+        self::assertSame(['cold', 'coldPeakMb', 'p50', 'p95', 'max', 'load', 'peakMb', 'retainedMb', 'shmMb', 'failed', 'error'], array_keys($fewestHops));
+        self::assertSame(0, $fewestHops['failed']);
     }
 
     /**
