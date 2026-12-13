@@ -232,7 +232,11 @@ abstract class AbstractGraphLoadCommand extends Command
     private function loadSource(InputInterface $input, OutputInterface $output, Source\GraphSourceInterface $source, array $known, ?string $namespace, bool $reset): array
     {
         $sourceName = Source\AsGraphSource::nameOf($source);
-        $nodeCount = $source->nodeCount();
+        // a step source counts its own progress through nodes(), as the node
+        // count is only an estimate
+        $stepped = $source instanceof Source\StepSourceInterface;
+        $nodeCount = $stepped ? $source->stepCount() : $source->nodeCount();
+        $nodeUnit = $stepped ? $source->stepUnit() : 'nodes';
 
         // a progress bar per terminal section: the connections (when there are
         // several), and the data going into the current connection
@@ -250,6 +254,9 @@ abstract class AbstractGraphLoadCommand extends Command
         if ($bars) {
             $data = new ProgressBar($barSections[] = $sections ? $output->section() : $output, $nodeCount + $source->edgeCount());
             $data->setFormat(' Data        %current%/%max% [%bar%] %percent:3s%% %elapsed:6s%  %message%');
+        }
+        if (null !== $data && $source instanceof Source\StepSourceInterface) {
+            $source = $source->withStep(static fn (int $steps) => $data->advance($steps));
         }
         // the log messages, kept off the progress bars: in a section below the
         // bars, or discarded
@@ -275,7 +282,7 @@ abstract class AbstractGraphLoadCommand extends Command
                 // only know the edge count once the nodes are loaded
                 $data->setMaxSteps($nodeCount + $source->edgeCount());
                 $data->setRedrawFrequency(max(1, intdiv($data->getMaxSteps(), 100)));
-                $data->setMessage("{$sourceName}: loading nodes");
+                $data->setMessage("{$sourceName}: loading {$nodeUnit}");
                 $data->start();
             }
 
@@ -299,8 +306,8 @@ abstract class AbstractGraphLoadCommand extends Command
                 $loaded = $this->loadInto(
                     connection: $connection,
                     namespace: $namespace,
-                    load: static fn (): Source\Loaded => Source\GraphSourceLoader::load($source, $graph, static function (string $kind) use ($data, $source, $sourceName, &$edges): void {
-                        if (null === $data) {
+                    load: static fn (): Source\Loaded => Source\GraphSourceLoader::load($source, $graph, static function (string $kind) use ($data, $source, $sourceName, $stepped, &$edges): void {
+                        if (null === $data || ('nodes' === $kind && $stepped)) {
                             return;
                         }
                         if ('edges' === $kind && !$edges) {

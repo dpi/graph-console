@@ -150,6 +150,26 @@ final class GraphLoadCommandTest extends TestCase
     }
 
     /**
+     * The data bar of a step source counts the steps, then the edges.
+     */
+    public function testSteps(): void
+    {
+        $dir = $this->dir;
+        $sources = new DependencyInjection\GraphSourceLocator(['stepped' => static fn (): Console\Tests\Fixtures\StepDemoData => new Console\Tests\Fixtures\StepDemoData()]);
+        $tester = new CommandTester(new Console\Command\GraphLoadCommand(new DependencyInjection\GraphAdapterLocator(['file' => static fn (): Adapter\File\FileAdapter => new Adapter\File\FileAdapter($dir)]), $sources));
+
+        self::assertSame(0, $tester->execute(['--source' => 'stepped', '--reset' => true], ['decorated' => true]));
+        $display = $tester->getDisplay();
+        self::assertStringContainsString('stepped: loading cities', $display);
+        // 4 steps and 23 edges, not the 1 node the source estimates, and the
+        // total stays the same
+        self::assertMatchesRegularExpression('/Data +0\/27 /', $display);
+        self::assertMatchesRegularExpression('/Data +27\/27 \[=+\] 100%/', $display);
+        self::assertDoesNotMatchRegularExpression('/Data +\d+\/(?!27 )\d+/', $display);
+        self::assertCount(16, $this->read('nodes.json'));
+    }
+
+    /**
      * The load refuses files of the same format.
      */
     public function testSameFormat(): void
