@@ -160,7 +160,10 @@ abstract class AbstractGraphLoadCommand extends Command
 
     final protected function execute(InputInterface $input, OutputInterface $output): int
     {
-        return Console\Load\LoadReport::render(new SymfonyStyle($input, $output), $this->results($input, $output)) ? Command::SUCCESS : Command::FAILURE;
+        return Console\Load\LoadReport::render(
+            io: new SymfonyStyle($input, $output),
+            results: $this->results($input, $output),
+        ) ? Command::SUCCESS : Command::FAILURE;
     }
 
     /**
